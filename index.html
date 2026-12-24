@@ -2,9 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport"
-content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>TJE Ladybug Chaos Edition 2.0</title>
 
 <style>
@@ -33,7 +31,6 @@ h1 {
 }
 
 .subtitle {
-  color: white;
   font-weight: bold;
   letter-spacing: 2px;
 }
@@ -52,5 +49,335 @@ canvas {
   max-width: 420px;
   height: auto;
   margin: 10px auto;
- 
+  background: #120b15;
+  border: 3px solid #a71932;
+  border-radius: 15px;
+  touch-action: none;
+}
 
+button {
+  background: #e21c3d;
+  color: white;
+  border: none;
+  padding: 15px 30px;
+  font-size: 19px;
+  font-weight: bold;
+  border-radius: 12px;
+  margin: 10px;
+}
+
+.instructions {
+  font-size: 14px;
+  padding: 10px;
+  color: #ddd;
+}
+
+footer {
+  color: #ff3555;
+  padding: 15px;
+  font-weight: bold;
+  font-size: 13px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>🐞 TJE LADYBUG 🐞</h1>
+  <div class="subtitle">CHAOS EDITION 2.0</div>
+</header>
+
+<div class="stats">
+  <div>🏆 SCORE: <span id="score">0</span></div>
+  <div>🔥 LEVEL: <span id="level">1</span></div>
+  <div>❤️ LIVES: <span id="lives">3</span></div>
+</div>
+
+<canvas id="game" width="360" height="540"></canvas>
+
+<button id="startButton">▶ START GAME</button>
+
+<div class="instructions">
+  👆 Drag your finger to move your ladybug.<br>
+  ✨ Collect gold sparks for points.<br>
+  🔴 Dodge the red chaos orbs.<br>
+  🔥 Every 100 points unlocks another level!
+</div>
+
+<footer>
+  🐞 TJE LADYBUG STAMP<br>
+  ROOTED PURPOSE CO.
+</footer>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+const scoreDisplay = document.getElementById("score");
+const levelDisplay = document.getElementById("level");
+const livesDisplay = document.getElementById("lives");
+
+let score = 0;
+let level = 1;
+let lives = 3;
+let playing = false;
+let objects = [];
+let frame = 0;
+let animationId = null;
+let lastTime = 0;
+let spawnTimer = 0;
+
+const player = {
+  x: 180,
+  y: 470,
+  radius: 17
+};
+
+function updateStats() {
+  scoreDisplay.innerText = score;
+  levelDisplay.innerText = level;
+  livesDisplay.innerText = lives;
+}
+
+function startGame() {
+  if (animationId !== null) {
+    cancelAnimationFrame(animationId);
+  }
+
+  score = 0;
+  level = 1;
+  lives = 3;
+  frame = 0;
+  spawnTimer = 0;
+  objects = [];
+  playing = true;
+
+  player.x = 180;
+  player.y = 470;
+
+  updateStats();
+
+  document.getElementById("startButton").innerText =
+    "↻ RESTART GAME";
+
+  lastTime = performance.now();
+  animationId = requestAnimationFrame(gameLoop);
+}
+
+function drawLadybug() {
+  ctx.save();
+  ctx.translate(player.x, player.y);
+
+  ctx.fillStyle = "#ff2448";
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 17, 20, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = "#080808";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(0, -18);
+  ctx.lineTo(0, 19);
+  ctx.stroke();
+
+  ctx.fillStyle = "#080808";
+
+  const spots = [
+    [-8, -8],
+    [8, -8],
+    [-8, 8],
+    [8, 8]
+  ];
+
+  spots.forEach(spot => {
+    ctx.beginPath();
+    ctx.arc(spot[0], spot[1], 4, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  ctx.beginPath();
+  ctx.arc(0, -18, 9, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = "white";
+  ctx.font = "bold 9px Arial";
+  ctx.textAlign = "center";
+  ctx.fillText("TJE", 0, 3);
+
+  ctx.restore();
+}
+
+function spawnObject() {
+  const gold = Math.random() < 0.4;
+
+  objects.push({
+    x: 20 + Math.random() * 320,
+    y: -20,
+    radius: gold ? 11 : 14,
+    gold: gold,
+    speed: 2 + level * 0.4 + Math.random() * 1.5
+  });
+}
+
+function drawBackground() {
+  ctx.fillStyle = "#120b15";
+  ctx.fillRect(0, 0, 360, 540);
+
+  for (let i = 0; i < 30; i++) {
+    const x = (i * 79) % 360;
+    const y = (i * 113 + frame * 0.5) % 540;
+
+    ctx.fillStyle = "#43202c";
+    ctx.fillRect(x, y, 2, 2);
+  }
+}
+
+function drawObjects() {
+  objects.forEach(obj => {
+    ctx.beginPath();
+    ctx.arc(
+      obj.x,
+      obj.y,
+      obj.radius,
+      0,
+      Math.PI * 2
+    );
+
+    ctx.fillStyle = obj.gold ? "#ffcc22" : "#e31837";
+    ctx.shadowColor = ctx.fillStyle;
+    ctx.shadowBlur = 12;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    if (obj.gold) {
+      ctx.fillStyle = "white";
+      ctx.font = "16px Arial";
+      ctx.textAlign = "center";
+      ctx.fillText("✦", obj.x, obj.y + 5);
+    }
+  });
+}
+
+function checkCollisions() {
+  for (let i = objects.length - 1; i >= 0; i--) {
+    const obj = objects[i];
+
+    const dx = player.x - obj.x;
+    const dy = player.y - obj.y;
+    const distance = Math.sqrt(dx * dx + dy * dy);
+
+    if (distance < player.radius + obj.radius) {
+      if (obj.gold) {
+        score += 10;
+        level = Math.floor(score / 100) + 1;
+      } else {
+        lives--;
+
+        if (lives <= 0) {
+          lives = 0;
+          playing = false;
+        }
+      }
+
+      objects.splice(i, 1);
+      updateStats();
+
+    } else if (obj.y > 560) {
+      objects.splice(i, 1);
+    }
+  }
+}
+
+function drawMessage(title, subtitle) {
+  ctx.fillStyle = "rgba(0,0,0,0.7)";
+  ctx.fillRect(0, 0, 360, 540);
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#ff3555";
+  ctx.font = "bold 30px Arial";
+  ctx.fillText(title, 180, 245);
+
+  ctx.fillStyle = "white";
+  ctx.font = "17px Arial";
+  ctx.fillText(subtitle, 180, 280);
+}
+
+function gameLoop(time) {
+  if (!playing) {
+    drawBackground();
+    drawObjects();
+    drawLadybug();
+    drawMessage("GAME OVER", "Score: " + score);
+    animationId = null;
+    return;
+  }
+
+  const delta = Math.min((time - lastTime) / 16.67, 2);
+  lastTime = time;
+
+  frame += delta;
+  spawnTimer += delta;
+
+  const spawnInterval = Math.max(15, 40 - level * 2);
+
+  while (spawnTimer >= spawnInterval) {
+    spawnObject();
+    spawnTimer -= spawnInterval;
+  }
+
+  objects.forEach(obj => {
+    obj.y += obj.speed * delta;
+  });
+
+  checkCollisions();
+
+  drawBackground();
+  drawObjects();
+  drawLadybug();
+
+  if (!playing) {
+    drawMessage("GAME OVER", "Score: " + score);
+    animationId = null;
+    return;
+  }
+
+  animationId = requestAnimationFrame(gameLoop);
+}
+
+function movePlayer(event) {
+  if (!playing) return;
+
+  const rect = canvas.getBoundingClientRect();
+
+  const scaleX = canvas.width / rect.width;
+  const scaleY = canvas.height / rect.height;
+
+  player.x = (event.clientX - rect.left) * scaleX;
+  player.y = (event.clientY - rect.top) * scaleY;
+
+  player.x = Math.max(17, Math.min(343, player.x));
+  player.y = Math.max(40, Math.min(515, player.y));
+}
+
+canvas.addEventListener("pointerdown", event => {
+  canvas.setPointerCapture(event.pointerId);
+  movePlayer(event);
+});
+
+canvas.addEventListener("pointermove", event => {
+  if (event.buttons || event.pointerType === "touch") {
+    movePlayer(event);
+  }
+});
+
+document.getElementById("startButton")
+  .addEventListener("click", startGame);
+
+drawBackground();
+drawLadybug();
+drawMessage("TJE CHAOS", "Tap START GAME");
+</script>
+
+</body>
+</html>
